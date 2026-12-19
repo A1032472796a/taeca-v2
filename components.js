@@ -187,7 +187,7 @@ export function TrialBanner() {
 
 // ─── NOTIF BANNER ────────────────────────────────────────────────
 export function NotifBanner() {
-  const [perm, setPerm] = useState(Notification?.permission || "default");
+  const [perm, setPerm] = useState(window.Notification?.permission || "default");
   const [vis,  setVis]  = useState(perm === "default");
   if (!vis || !window.Notification || perm === "granted" || perm === "denied") return null;
   async function request() {
