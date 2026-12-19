@@ -2,11 +2,15 @@ import { C, S, ROLES, SC, SL, SLOTS, STAFF_COLORS, DY, MO, slotsForDuration } fr
 import { pt, ts, today, calDays, weekOf } from "./helpers.js";
 import { DB } from "./db.js";
 
-const { createElement: ce, useState } = React;
+const { createElement: ce, useState, useRef, useEffect } = React;
 
 // Altura de cada slot de 15min en píxeles
 const ROW_H = 26;
 const MINS_PER_ROW = 15;
+// Horas visibles: salen de SLOTS (config.js), que cubre las 24 horas
+const CAL_HOURS = [...new Set(SLOTS.map(s => parseInt(s, 10)))];
+// Hora en la que se posiciona el calendario al abrirlo
+const INITIAL_HOUR = 8;
 
 // Convertir hora militar a AM/PM
 function fmtHour(hr) {
@@ -23,7 +27,11 @@ export function WeekCal({ appts, users, stId, onSlot, onAppt, onReschedule }) {
   const [dragging, setDragging] = useState(null); // {appt, startY, origTime}
   const [dragOver, setDragOver] = useState(null); // slot string being hovered
 
-  const hrs = Array.from({ length: 13 }, (_, i) => i + 8); // 8..20
+  const hrs = CAL_HOURS;
+  const gridRef = useRef(null);
+  useEffect(() => {
+    if (gridRef.current) gridRef.current.scrollTop = hrs.indexOf(INITIAL_HOUR) * (60 / MINS_PER_ROW) * ROW_H;
+  }, []);
 
   const staffList = users.filter(u => u.role === "barbero" || u.role === "tatuador");
   let cols = stId ? [users.find(u => u.id === stId) || null] : staffList;
@@ -326,10 +334,10 @@ export function WeekCal({ appts, users, stId, onSlot, onAppt, onReschedule }) {
       )
     ),
     // ── Grid ──
-    ce("div", { style:{ overflowX:"auto", overflowY:"auto", maxHeight:"calc(100vh - 330px)", position:"relative" } },
+    ce("div", { ref:gridRef, style:{ overflowX:"auto", overflowY:"auto", maxHeight:"calc(100vh - 330px)", position:"relative" } },
       ce("div", { style:{ minWidth:gridMinW, position:"relative" } },
         // Column headers
-        view === "day" && cols.length > 0 && ce("div", { style:{ display:"flex", borderBottom:"1px solid "+C.border, position:"sticky", top:0, background:C.bg, zIndex:5 } },
+        view === "day" && cols.length > 0 && ce("div", { style:{ display:"flex", borderBottom:"1px solid "+C.border, position:"sticky", top:0, background:C.bg, zIndex:50 } },
           ce("div", { style:{ width:36, flexShrink:0 } }),
           cols.map((su, si) => {
             if (!su) return null;
@@ -345,7 +353,7 @@ export function WeekCal({ appts, users, stId, onSlot, onAppt, onReschedule }) {
             );
           })
         ),
-        view === "week" && ce("div", { style:{ display:"flex", borderBottom:"1px solid "+C.border, position:"sticky", top:0, background:C.bg, zIndex:5 } },
+        view === "week" && ce("div", { style:{ display:"flex", borderBottom:"1px solid "+C.border, position:"sticky", top:0, background:C.bg, zIndex:50 } },
           ce("div", { style:{ width:36, flexShrink:0 } }),
           wk.map((d, i) => {
             const isT = ts(d) === today();
